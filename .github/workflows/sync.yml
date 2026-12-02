@@ -1,0 +1,39 @@
+name: Copy Shopify confirmation codes to Cin7
+
+# Each run checks every minute for ~5h50m; the hourly schedule queues the next run so one is always going.
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (one pass, count what would change, do not update Cin7)'
+        type: boolean
+        default: true
+      lookback_hours:
+        description: 'How many hours of orders to check'
+        default: '6'
+
+concurrency:
+  group: cin7-confirmation-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 359
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node --test
+      - run: node sync.mjs
+        env:
+          SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
+          SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
+          CIN7_ACCOUNT_ID: ${{ secrets.CIN7_ACCOUNT_ID }}
+          CIN7_API_KEY: ${{ secrets.CIN7_API_KEY }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          LOOKBACK_HOURS: ${{ inputs.lookback_hours || '6' }}
+          RUN_MINUTES: '350'
