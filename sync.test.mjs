@@ -41,5 +41,8 @@ test('buildPutBody keeps the header and other attributes, drops nested parts', (
   assert.equal(body.AdditionalAttributes.AdditionalAttribute5, 'ABC123XYZ');
   assert.equal('Order' in body || 'Invoices' in body || 'Fulfilments' in body, false);
   assert.equal(body.Note, 'Shopify confirmation: ABC123XYZ');
+  const noLine1 = buildPutBody({ ...sale, ShippingAddress: { DisplayAddressLine1: '1 St', Line1: '' } }, 'X');
+  assert.equal('ShippingAddress' in noLine1, false); // Cin7 rejects an address without Line1
+  assert.deepEqual(noLine1.BillingAddress, { Line1: '1 St' });
   assert.equal(sale.AdditionalAttributes.AdditionalAttribute5, ''); // input not mutated
 });

@@ -21,6 +21,9 @@ export function pickSale(rows, orderName) {
 const NESTED = ['Quote', 'Order', 'Fulfilments', 'Invoices', 'CreditNotes', 'ManualJournals', 'Transactions', 'InventoryMovements', 'Attachments'];
 export function buildPutBody(sale, code) {
   const body = Object.fromEntries(Object.entries(sale).filter(([k, v]) => !Array.isArray(v) && !NESTED.includes(k)));
+  // Cin7 rejects a save whose address has no Line1 (some Shopify imports only fill the display lines).
+  // Leaving the address out keeps it unchanged.
+  for (const k of ['ShippingAddress', 'BillingAddress']) if (body[k] && !body[k].Line1) delete body[k];
   body.AdditionalAttributes = { ...sale.AdditionalAttributes, [ATTR]: code };
   body.Note = withNoteLine(sale.Note, code);
   return body;
